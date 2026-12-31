@@ -1,0 +1,35 @@
+name: Build Câu Cá Vạn Cân GBA
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:          # Bấm nút "Run workflow" trên GitHub
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build GBA ROM using devkitPro Docker
+        run: |
+          docker run --rm -v "$PWD":/src -w /src \
+            devkitpro/devkitarm:latest \
+            bash -c "export DEVKITPRO=/opt/devkitpro && \
+                     export DEVKITARM=/opt/devkitpro/devkitARM && \
+                     export PATH=\$DEVKITARM/bin:\$PATH && \
+                     make clean || true && \
+                     make && \
+                     ls -la *.gba"
+
+      - name: Upload .gba file
+        uses: actions/upload-artifact@v4
+        with:
+          name: cau-ca-van-can-rom
+          path: |
+            *.gba
+          retention-days: 30
+          if-no-files-found: error
